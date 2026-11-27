@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elm Street Clinic</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%232B3BFF'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #E8ECE6;
+  --ink: #10261F;
+  --muted: #5B6C64;
+  --line: #C6D0C5;
+  --cobalt: #2B3BFF;
+  --mark: #FFE45C;
+  --end: #D6342B;
+  --screen: #0F2A24;
+  --screen-2: #17382F;
+  --screen-ink: #F2F5EF;
+  --screen-muted: #8FA79C;
+  --sans: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --phone-w: 356px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+
+.page { max-width: 1180px; margin: 0 auto; padding: 28px 32px 80px; transition: padding-right .45s cubic-bezier(.2,.8,.2,1); }
+@media (min-width: 1100px) { body.call-open .page { padding-right: calc(var(--phone-w) + 72px); max-width: none; margin: 0; } }
+
+header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 28px; border-bottom: 2px solid var(--ink); }
+.brand { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.try { background: var(--cobalt); color: #fff; border: 0; border-radius: 12px; padding: 12px 22px; font-weight: 600; display: inline-flex; align-items: center; gap: 10px; }
+.try:hover { background: #1F2DE0; }
+.try svg { width: 18px; height: 18px; }
+body.call-open .try { visibility: hidden; }
+
+main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 64px; margin-top: 36px; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; gap: 48px; } .page { padding: 20px 18px 60px; } }
+
+h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin: 0; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+
+.days { display: flex; gap: 6px; flex-wrap: wrap; }
+.day { background: transparent; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 12px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.day:hover { border-color: var(--ink); color: var(--ink); }
+.day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+.doctor { display: grid; grid-template-columns: 210px 1fr; gap: 20px; padding: 18px 0; border-top: 1.5px solid var(--line); background-color: transparent; transition: background-color 2.4s ease; }
+.doctor:first-child { border-top: 0; }
+.doctor .who strong { display: block; font-weight: 600; }
+.doctor .who span { color: var(--muted); font-size: 14px; }
+.slots { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+.slot { border: 1.5px solid var(--ink); border-radius: 8px; padding: 4px 10px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.none { color: var(--muted); font-size: 14px; }
+.doctor.flash, .appt.flash { background-color: var(--mark); transition: none; }
+@media (max-width: 600px) { .doctor { grid-template-columns: 1fr; gap: 10px; } }
+
+.appt { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 14px 0; border-top: 1.5px solid var(--line); overflow: hidden; max-height: 120px; background-color: transparent; transition: background-color 3s ease, max-height .5s ease .45s, padding .5s ease .45s, opacity .4s ease .5s; }
+.appt:first-child { border-top: 0; }
+.appt .when { font-weight: 600; font-variant-numeric: tabular-nums; }
+.appt .doc { color: var(--muted); font-size: 14px; }
+.appt .phone { grid-row: 1; grid-column: 2; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); }
+.appt.gone { text-decoration: line-through; text-decoration-thickness: 2px; max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; }
+.empty { color: var(--muted); padding: 14px 0; max-width: 28ch; margin: 0; }
+
+.phone-wrap { position: fixed; z-index: 20; right: 36px; top: 50%; width: var(--phone-w); height: min(700px, calc(100dvh - 40px)); transform: translate(calc(100% + 60px), -50%); transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+body.call-open .phone-wrap { transform: translate(0, -50%); }
+.phone { width: 100%; height: 100%; background: #07140F; border-radius: 48px; padding: 10px; box-shadow: 0 30px 60px -20px rgba(16,38,31,.55); }
+.screen { position: relative; width: 100%; height: 100%; background: var(--screen); color: var(--screen-ink); border-radius: 38px; overflow: hidden; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+@media (max-width: 1099px) {
+  .phone-wrap { right: 0; left: 0; top: 0; width: 100%; height: 100dvh; transform: translateY(100%); }
+  body.call-open .phone-wrap { transform: none; }
+  .phone { border-radius: 0; padding: 0; box-shadow: none; }
+  .screen { border-radius: 0; }
+}
+
+.state { display: none; flex: 1; flex-direction: column; min-height: 0; }
+.phone[data-state="ringing"] .s-ringing, .phone[data-state="live"] .s-live, .phone[data-state="ended"] .s-live { display: flex; }
+
+.s-ringing { align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.avatar { position: relative; width: 104px; height: 104px; border-radius: 50%; background: var(--cobalt); display: grid; place-items: center; font-size: 46px; font-weight: 700; }
+.avatar::before, .avatar::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--cobalt); animation: ripple 2s ease-out infinite; }
+.avatar::after { animation-delay: 1s; }
+@keyframes ripple { from { transform: scale(1); opacity: .8; } to { transform: scale(2.1); opacity: 0; } }
+.caller { margin: 28px 0 2px; font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.sub { color: var(--screen-muted); margin: 0; }
+.s-ringing .hang-zone { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)); }
+
+.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 24px 8px; }
+.top .name { font-weight: 600; font-size: 18px; }
+.top .name small { display: block; font-weight: 400; font-size: 13px; color: var(--screen-muted); }
+.timer { font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 500; }
+.phone[data-state="ended"] .timer { color: var(--screen-muted); }
+canvas.wave { width: 100%; height: 64px; display: block; flex: none; }
+.transcript { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 24px 14px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: none; }
+.transcript::-webkit-scrollbar { display: none; }
+.line { max-width: 92%; animation: rise .35s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.line.bot { font-family: var(--serif); font-size: 18px; line-height: 1.35; }
+.line.you { align-self: flex-end; text-align: right; color: var(--screen-muted); font-size: 15px; }
+.line.tool { color: var(--screen-muted); font-family: var(--serif); font-style: italic; font-size: 15px; }
+.line.note { align-self: center; text-align: center; color: var(--screen-muted); font-size: 14px; }
+
+.confirm { margin: 0 14px 10px; background: var(--paper); color: var(--ink); border-radius: 22px; padding: 16px 18px; display: none; animation: pop .5s cubic-bezier(.2,.9,.3,1.2); }
+.confirm.show { display: block; }
+@keyframes pop { from { transform: translateY(30px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.confirm .tick { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--paper); margin-right: 8px; vertical-align: -5px; }
+.confirm .tick svg { width: 13px; height: 13px; }
+.confirm h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+.confirm p { margin: 0; font-size: 15px; }
+.confirm p + p { color: var(--muted); font-size: 14px; }
+.confirm.cancelled h3 { text-decoration: line-through; text-decoration-thickness: 2px; }
+.confirm.cancelled .tick { background: var(--end); }
+
+.controls { display: flex; justify-content: center; gap: 28px; padding: 6px 0 calc(30px + env(safe-area-inset-bottom, 0px)); }
+.round { width: 68px; height: 68px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--screen-2); color: var(--screen-ink); transition: transform .15s, background-color .2s; }
+.round:active { transform: scale(.94); }
+.round svg { width: 28px; height: 28px; }
+.round.end { background: var(--end); color: #fff; }
+.round.end svg { transform: rotate(135deg); }
+.round[aria-pressed="true"] { background: var(--screen-ink); color: var(--screen); }
+.ended-only { display: none; gap: 12px; padding: 6px 24px calc(30px + env(safe-area-inset-bottom, 0px)); }
+.phone[data-state="ended"] .ended-only { display: flex; }
+.phone[data-state="ended"] .controls { display: none; }
+.pill { flex: 1; padding: 14px; border-radius: 14px; border: 0; font-weight: 600; background: var(--screen-2); color: var(--screen-ink); }
+.pill.main { background: var(--cobalt); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1 class="brand">Elm Street Clinic</h1>
+    <button class="try" id="try">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+      Try call
+    </button>
+  </header>
+
+  <main>
+    <section aria-labelledby="h-doctors">
+      <div class="section-head">
+        <h2 id="h-doctors">Doctors</h2>
+        <div class="days" id="days" role="group" aria-label="Day"></div>
+      </div>
+      <div id="doctors"></div>
+    </section>
+    <section aria-labelledby="h-appts">
+      <div class="section-head"><h2 id="h-appts">Appointments</h2></div>
+      <div id="appts" aria-live="polite"></div>
+    </section>
+  </main>
+</div>
+
+<div class="phone-wrap" aria-hidden="true" inert id="phoneWrap">
+  <div class="phone" id="phone" data-state="ringing">
+    <div class="screen">
+      <div class="state s-ringing">
+        <div class="avatar" aria-hidden="true">M</div>
+        <p class="caller">Mira</p>
+        <p class="sub">Calling…</p>
+        <div class="hang-zone"><button class="round end" id="hangRing" aria-label="Cancel call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z"/></svg></button></div>
+      </div>
+
+      <div class="state s-live">
+        <div class="top">
+          <div class="name">Mira<small>Elm Street Clinic</small></div>
+          <div class="timer" id="timer">0:00</div>
+        </div>
+        <canvas class="wave" id="wave" aria-hidden="true"></canvas>
+        <div class="transcript" id="transcript" aria-live="polite" aria-label="Live transcript"></div>
+        <div class="confirm" id="confirm"></div>
+        <div class="controls">
+          <button class="round" id="mute" aria-pressed="false" aria-label="Mute microphone">
+            <svg id="icMic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+          </button>
+          <button class="round end" id="hang" aria-label="End call"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.6 3.6a1 1 0 0 1-.25 1z"/></svg></button>
+        </div>
+        <div class="ended-only">
+          <button class="pill" id="close">Close</button>
+          <button class="pill main" id="again">Call again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="remote" autoplay playsinline></audio>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { doctors: [], appts: [], day: null };
+
+const shortDay = (iso) => new Date(iso + "T00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
+const longDay = (iso) => new Date(iso + "T00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+const time12 = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+const phoneFmt = (p) => `${p.slice(0, 5)} ${p.slice(5)}`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- dashboard ---------- */
+async function loadDoctors() {
+  state.doctors = await (await fetch("/api/doctors")).json();
+  const days = [...new Set(state.doctors.flatMap((d) => Object.keys(d.slots)))].sort();
+  if (!days.includes(state.day)) state.day = days[0] || null;
+  renderDays(days);
+  renderDoctors();
+}
+async function loadAppts() {
+  state.appts = await (await fetch("/api/appointments")).json();
+  renderAppts();
+}
+function renderDays(days) {
+  $("days").innerHTML = days.map((d) => `<button class="day" data-day="${d}" aria-pressed="${d === state.day}">${shortDay(d)}</button>`).join("");
+}
+function renderDoctors() {
+  $("doctors").innerHTML = state.doctors.map((d) => {
+    const slots = (d.slots[state.day] || []).map((t) => `<span class="slot">${time12(t)}</span>`).join("");
+    return `<div class="doctor" data-name="${esc(d.name)}"><div class="who"><strong>${esc(d.name)}</strong><span>${esc(d.speciality)}</span></div><div class="slots">${slots || '<span class="none">No openings</span>'}</div></div>`;
+  }).join("");
+}
+function renderAppts() {
+  $("appts").innerHTML = state.appts.length
+    ? state.appts.map((a) => `<div class="appt" data-id="${a.id}"><div class="when">${shortDay(a.date)}, ${time12(a.time)}</div><div class="phone">${phoneFmt(a.phone)}</div><div class="doc">${esc(a.doctor)}</div></div>`).join("")
+    : '<p class="empty">No appointments yet. Try a call to book one.</p>';
+}
+$("days").addEventListener("click", (e) => {
+  const b = e.target.closest(".day"); if (!b) return;
+  state.day = b.dataset.day;
+  document.querySelectorAll(".day").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  renderDoctors();
+});
+// Highlighter effect: jump to yellow instantly, then fade out.
+function flash(el) {
+  if (!el) return;
+  el.classList.add("flash");
+  void el.offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("flash")));
+}
+const doctorRow = (name) => [...document.querySelectorAll(".doctor")].find((n) => n.dataset.name === name);
+
+async function onBooked(a) {
+  state.day = a.date;
+  await Promise.all([loadDoctors(), loadAppts()]);
+  flash(document.querySelector(`.appt[data-id="${a.id}"]`));
+  flash(doctorRow(a.doctor));
+  showConfirm("Booked", a);
+}
+async function onCancelled(a) {
+  const row = document.querySelector(`.appt[data-id="${a.id}"]`);
+  if (row) row.classList.add("gone");
+  showConfirm("Cancelled", a, true);
+  await new Promise((r) => setTimeout(r, 1000));
+  await Promise.all([loadDoctors(), loadAppts()]);
+  flash(doctorRow(a.doctor));
+}
+
+/* ---------- live events from the voice agent ---------- */
+const es = new EventSource("/api/events");
+es.onmessage = (m) => {
+  const ev = JSON.parse(m.data);
+  if (ev.type === "transcript" && call.active) addLine(ev.role === "user" ? "you" : "bot", ev.text);
+  else if (ev.type === "tool" && call.active) addLine("tool", ev.text + "…");
+  else if (ev.type === "booked") onBooked(ev.appointment);
+  else if (ev.type === "cancelled") onCancelled(ev.appointment);
+};
+
+/* ---------- phone UI ---------- */
+const phone = $("phone");
+const setState = (s) => { phone.dataset.state = s; };
+function addLine(kind, text) {
+  const el = document.createElement("div");
+  el.className = "line " + kind; el.textContent = text;
+  const box = $("transcript"); box.appendChild(el); box.scrollTop = box.scrollHeight;
+}
+function showConfirm(title, a, cancelled = false) {
+  const c = $("confirm");
+  c.className = "confirm show" + (cancelled ? " cancelled" : "");
+  const mark = cancelled ? '<path d="M6 6l12 12M18 6L6 18"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+  c.innerHTML = `<h3><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${mark}</svg></span>${title}</h3><p>${esc(a.doctor)}</p><p>${longDay(a.date)}, ${time12(a.time)}. ${phoneFmt(a.phone)}</p>`;
+}
+
+/* ---------- sounds ---------- */
+let actx;
+const audioCtx = () => (actx ||= new (window.AudioContext || window.webkitAudioContext)());
+function tone(freqs, start, dur, vol = 0.05) {
+  const ctx = audioCtx(), t0 = ctx.currentTime + start;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.03); g.gain.setValueAtTime(vol, t0 + dur - 0.05);
+  g.gain.linearRampToValueAtTime(0, t0 + dur); g.connect(ctx.destination);
+  freqs.forEach((f) => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + dur); });
+}
+const ringSound = () => { tone([440, 480], 0, 0.9); tone([440, 480], 1.2, 0.9); };
+const endSound = () => { tone([480], 0, 0.14); tone([400], 0.2, 0.14); tone([320], 0.4, 0.22); };
+
+/* ---------- call ---------- */
+const call = { active: false, pc: null, stream: null, startedAt: 0, timer: null, muted: false, token: 0, analysers: {}, raf: 0 };
+
+async function startCall() {
+  if (call.active) return;
+  const token = ++call.token;
+  document.body.classList.add("call-open");
+  $("phoneWrap").setAttribute("aria-hidden", "false");
+  $("phoneWrap").inert = false;
+  $("transcript").innerHTML = ""; $("confirm").className = "confirm";
+  $("timer").textContent = "0:00";
+  setState("ringing");
+  call.active = true; call.muted = false; setMuteUI();
+  try { ringSound(); } catch {}
+  const minRing = new Promise((r) => setTimeout(r, 2300));
+
+  try {
+    call.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    const pc = call.pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    pc.createDataChannel("chat", { ordered: true });
+    const tr = pc.addTransceiver("audio", { direction: "sendrecv" });
+    await tr.sender.replaceTrack(call.stream.getAudioTracks()[0]);
+    pc.ontrack = (e) => {
+      if (e.track.kind !== "audio") return;
+      const remote = new MediaStream([e.track]);
+      $("remote").srcObject = remote;
+      setupAnalyser("bot", remote);
+    };
+    setupAnalyser("you", call.stream);
+    pc.onconnectionstatechange = () => {
+      if (token !== call.token) return;
+      if (["failed", "disconnected", "closed"].includes(pc.connectionState) && phone.dataset.state === "live") endCall();
+    };
+
+    await pc.setLocalDescription(await pc.createOffer());
+    await new Promise((res) => {
+      if (pc.iceGatheringState === "complete") return res();
+      const done = () => { if (pc.iceGatheringState === "complete") { pc.removeEventListener("icegatheringstatechange", done); res(); } };
+      pc.addEventListener("icegatheringstatechange", done);
+      setTimeout(res, 2500);
+    });
+    const r = await fetch("/api/offer", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type }) });
+    if (!r.ok) throw new Error("offer failed");
+    await pc.setRemoteDescription(await r.json());
+
+    await minRing;
+    await new Promise((res) => {
+      if (pc.connectionState === "connected") return res();
+      const ok = () => { if (pc.connectionState === "connected") { pc.removeEventListener("connectionstatechange", ok); res(); } };
+      pc.addEventListener("connectionstatechange", ok); setTimeout(res, 8000);
+    });
+    if (token !== call.token || !call.active) return;
+    if (pc.connectionState !== "connected") throw new Error("not connected");
+    setState("live");
+    try { tone([660], 0, 0.12, 0.04); } catch {}
+    call.startedAt = Date.now();
+    call.timer = setInterval(tick, 500);
+    drawWave();
+  } catch (err) {
+    if (token !== call.token) return;
+    console.error(err);
+    teardown();
+    $("transcript").innerHTML = "";
+    addLine("note", "Could not connect. Check that the server is running and the microphone is allowed.");
+    setState("ended");
+  }
+}
+function tick() {
+  const s = Math.floor((Date.now() - call.startedAt) / 1000);
+  $("timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+function teardown() {
+  call.active = false; call.token++;
+  clearInterval(call.timer); cancelAnimationFrame(call.raf);
+  call.pc?.close(); call.pc = null;
+  call.stream?.getTracks().forEach((t) => t.stop()); call.stream = null;
+  $("remote").srcObject = null; call.analysers = {};
+}
+function endCall() {
+  const phoneState = phone.dataset.state;
+  teardown();
+  try { endSound(); } catch {}
+  if (phoneState === "ringing") return closePhone();
+  addLine("note", "Call ended");
+  setState("ended");
+}
+function closePhone() {
+  document.body.classList.remove("call-open");
+  $("phoneWrap").setAttribute("aria-hidden", "true");
+  $("phoneWrap").inert = true;
+}
+function setMuteUI() {
+  $("mute").setAttribute("aria-pressed", call.muted);
+  $("mute").setAttribute("aria-label", call.muted ? "Unmute microphone" : "Mute microphone");
+  $("icMic").innerHTML = call.muted
+    ? '<path d="M2 2l20 20M9 9v2a3 3 0 0 0 5 2.1M15 9.3V5a3 3 0 0 0-5.9-.8M19 11a7 7 0 0 1-1.1 3.8M5 11a7 7 0 0 0 11 5.7M12 18v4"/>'
+    : '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/>';
+}
+$("mute").onclick = () => {
+  call.muted = !call.muted;
+  call.stream?.getAudioTracks().forEach((t) => (t.enabled = !call.muted));
+  setMuteUI();
+};
+$("try").onclick = startCall;
+$("again").onclick = startCall;
+$("hang").onclick = endCall;
+$("hangRing").onclick = endCall;
+$("close").onclick = closePhone;
+
+/* ---------- waveform ---------- */
+function setupAnalyser(who, stream) {
+  try {
+    const ctx = audioCtx(); if (ctx.state === "suspended") ctx.resume();
+    const an = ctx.createAnalyser(); an.fftSize = 128; an.smoothingTimeConstant = 0.7;
+    ctx.createMediaStreamSource(stream).connect(an);
+    call.analysers[who] = { an, data: new Uint8Array(an.frequencyBinCount) };
+  } catch (e) { console.warn("analyser", e); }
+}
+function level(a) {
+  if (!a) return 0;
+  a.an.getByteFrequencyData(a.data);
+  let sum = 0; for (let i = 2; i < 40; i++) sum += a.data[i];
+  return sum / 38 / 255;
+}
+function drawWave() {
+  const cv = $("wave"), ctx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  const youL = call.muted ? 0 : level(call.analysers.you), botL = level(call.analysers.bot);
+  const bot = botL > youL * 0.9 && botL > 0.02;
+  const src = bot ? call.analysers.bot : call.analysers.you;
+  const active = src && (bot || youL > 0.02);
+  const bars = 30, gap = 4, bw = (w - 48 - gap * (bars - 1)) / bars;
+  ctx.fillStyle = bot ? "#8E9AFF" : "#9BE3C0";
+  for (let i = 0; i < bars; i++) {
+    const v = active ? src.data[2 + Math.floor(i / 1.4)] / 255 : 0;
+    const bh = Math.max(4, v * h * 0.95);
+    ctx.beginPath(); ctx.roundRect(24 + i * (bw + gap), (h - bh) / 2, bw, bh, bw / 2); ctx.fill();
+  }
+  call.raf = requestAnimationFrame(drawWave);
+}
+
+loadDoctors(); loadAppts();
+</script>
+</body>
+</html>
