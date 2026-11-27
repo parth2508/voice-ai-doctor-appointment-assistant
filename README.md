@@ -1,36 +1,100 @@
-# Elm Street Clinic: voice appointment assistant
+# Voice AI Doctor Appointment Assistant
 
-A caller talks to "Mira", an AI agent that checks a doctor's availability, books and cancels appointments. The caller is identified only by the phone number they say out loud.
+A voice-based doctor appointment assistant for Elm Street Clinic. Patients can talk to Mira, an AI receptionist, to check doctor availability, book appointments and cancel existing appointments.
 
-**LLM:** Google Gemini (`gemini-2.5-flash`, free quota). **STT and TTS:** ElevenLabs. **Framework:** Pipecat 1.17. **VAD:** Silero.
+## Features
 
-## Run
+- Voice conversations with Mira.
+- Check doctor availability by speciality.
+- Book and cancel appointments.
+- Confirm the caller's phone number before booking or cancelling.
+- Live conversation transcript.
+- Dashboard showing doctors, available slots and appointments.
+
+## Tech Stack
+
+- **Python and Pipecat** – Voice pipeline.
+- **ElevenLabs** – Speech-to-text and text-to-speech.
+- **Google Gemini** – Understands requests and manages conversations.
+- **FastAPI** – Backend server and APIs.
+- **WebRTC** – Real-time audio communication.
+- **HTML, CSS and JavaScript** – Dashboard.
+- **Silero VAD** – Voice activity detection.
+
+## How It Works
+
+The caller speaks through the browser microphone. WebRTC sends the audio to the backend, where Pipecat manages the voice pipeline. Silero VAD detects speech activity, and ElevenLabs converts the caller's speech into text.
+
+Gemini understands the request and can call three Python tools: `check_doctor_availability`, `book_appointment` and `cancel_appointment`. These tools use the clinic module to check availability and manage appointments.
+
+ElevenLabs converts the assistant's response into speech, which is sent back to the browser. The dashboard receives live transcripts and appointment updates through server-sent events.
+
+## Project Structure
+
+```text
+voice-clinic/
+├── backend/
+│   ├── bot.py
+│   ├── server.py
+│   ├── clinic.py
+│   ├── events.py
+│   ├── test_clinic.py
+│   ├── test_prompt.py
+│   └── requirements.txt
+├── frontend/
+│   └── index.html
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+## Setup
+
+1. Clone the repository:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+git clone https://github.com/parth2508/voice-ai-doctor-appointment-assistant.git
+cd voice-ai-doctor-appointment-assistant
+```
+
+2. Create and activate a virtual environment:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+3. Install dependencies:
+
+```bash
 pip install -r backend/requirements.txt
-cp .env.example .env        # then add your two keys
+```
+
+4. Create a `.env` file in the project root using `.env.example`. Add your API credentials:
+
+```env
+ELEVENLABS_API_KEY=your_elevenlabs_api_key
+GEMINI_API_KEY=your_gemini_api_key
+ELEVENLABS_VOICE_ID=your_voice_id
+```
+
+5. Start the application:
+
+```bash
 python backend/server.py
 ```
 
-Open http://localhost:7860 in Chrome and press **Try call**.
+Open http://localhost:7860 in Chrome.
 
-## How it works
+## Running Tests
 
+```bash
+cd backend
+python -m unittest
 ```
-mic -> WebRTC -> Silero VAD -> ElevenLabs STT -> Gemini + tools -> ElevenLabs TTS -> WebRTC -> speaker
-```
 
-- `backend/bot.py`: the Pipecat pipeline, system prompt, and the three tools.
-- `backend/clinic.py`: in-memory doctors, slots, appointments, and the rules (valid phone, one appointment per number).
-- `backend/server.py`: FastAPI. WebRTC offer endpoint, REST for the dashboard, and a server-sent-events stream.
-- `frontend/index.html`: the dashboard. No build step.
+## Data Storage
 
-Tools: `check_doctor_availability`, `book_appointment`, `cancel_appointment`.
-The read-back rule is enforced in code: booking and cancelling fail unless the model passes `phone_confirmed=true`, which the prompt allows only after the caller says yes.
+Doctor details, available slots and appointments are stored in memory. The data resets when the server restarts.
 
-Data is in memory, so it resets when the server restarts.
-
-## Pipeline description (rewrite in your own words before submitting)
-
-Browser audio goes over WebRTC into a Pipecat pipeline. Silero VAD detects when the caller stops speaking, ElevenLabs turns the speech into text, and Gemini decides what to say or which tool to call. The three tools read and change a small in-memory clinic database. The reply goes to ElevenLabs TTS and back to the caller. Transcripts and booking changes are pushed to the dashboard through an event stream, so the appointment list updates live.
+**Note:** API keys are not included in this repository. Add your own credentials to the local `.env` file.
